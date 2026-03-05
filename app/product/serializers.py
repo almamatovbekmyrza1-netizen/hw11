@@ -1,39 +1,51 @@
-from rest_framework import serializers
-
 from app.product.models import Category, Types, ProductImage, Product
-
+from rest_framework import serializers
 class CategorySerializers(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = ['id', 'title', 'image', 'crated_at']
+        fields = ['id', 'title', 'image', 'crated_at', 'uuid']
+
+class CategoryCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = [
+            'title', 'image', 
+            'created_at', 'uuid'
+        ]
+
 
 class TypesSerilaizers(serializers.ModelSerializer):
     class Meta:
         model = Types
         fields = ['id', 'title', 'description', 'category', 'crated_at']
 
+class TypesCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Types
+        fields = [
+            'title', 'description', 
+            'created_at','category'
+        ]
+
+
 class ProductImageSerializer(serializers.ModelSerializer):
     image = serializers.SerializerMethodField()
-
     class Meta:
         model = ProductImage
         fields = ['id', 'image', 'product']
 
     def get_image(self, obj):
-        requets = self.context.get("request")
-        url = obj.image.url
-        return request.build_absolute_url(url) if request else url
+        request = self
 
 class ProductSerializer(serializers.ModelSerializer):
     first_image = serializers.SerializerMethodField()
-    images = ProductImageSerializer(many=True, read_only=True)
 
     class Meta:
         model = Product
         fields = [
             'id', 'uuid', 'title', 'description',
             'category', 'types_product', 'created_at', 
-            'price', 'first_image', 'images'
+            'price', 'first_image'
         ]
 
     def get_first_image(self, obj):
@@ -44,32 +56,29 @@ class ProductSerializer(serializers.ModelSerializer):
             return request.build_absolute_uri(url) if request else url
         return None
 
-class ProductCreateSerializers(serializers.ModelSerializer):
+class ProductCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = [
-            "title", "description", "category",
-            'types_product', 'price', 'is_active'
+            'title', 'description', 'types_product',
+            'category','price', 'uuid', 'is_active'
         ]
 
     def validate_price(self, value : str):
         try:
             num = float(value.replace(",", "."))
         except ValueError:
-            raise serializers.ValidationError("price должен быть числом (1,99б 1.99)")
-
+            raise serializers.ValidationError("price должен быть числом (1,996 1.99)")
+        
         if num <= 0:
             raise serializers.ValidationError("price должен быть больше 0")
-
         return value
-
     def validate(self, attrs):
         category = attrs.get("category") or getattr(self.instance, "category", None)
-        types_product = attrs.get("types_product") or getattr(self.instance, "types_product", None)
+        types_product = attrs.get("types_product") or  getattr(self.instance, "types_product", None)
 
-        if category and types_product and types_product.category_id != category.id:
+        if category and types_product and types_product.categoty_is != category.id:
             raise serializers.ValidationError({
-                "types_product" : "Этот тип не принадлежит выбранной категории!"  
+                "types_product" : "Этот тип не принадлежит выбранной категории !"
             })
-
         return attrs

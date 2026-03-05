@@ -1,6 +1,5 @@
-from django.db import models
 import uuid
-
+from django.db import models
 class Category(models.Model):
     title = models.CharField(
         max_length=155,
@@ -8,7 +7,12 @@ class Category(models.Model):
     )
     image = models.ImageField(
         upload_to="category",
-        verbose_name='ФОто'
+        verbose_name='Фото'
+    )
+    uuid = models.UUIDField(
+        default=uuid.uuid4,
+        editable=False,
+        unique=True,
     )
     crated_at = models.DateTimeField(
         auto_now_add=True
@@ -27,6 +31,7 @@ class Types(models.Model):
         verbose_name='Название'
     )
     description = models.TextField()
+    
     category = models.ForeignKey(
         Category, on_delete=models.CASCADE,
         related_name='category_type'
